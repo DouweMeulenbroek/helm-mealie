@@ -70,7 +70,7 @@ container:
 
 image:
   repository: "ghcr.io/mealie-recipes/mealie"
-  tag: "v3.19.2"
+  tag: "v3.32.0"
 
 replicaCount: 1
 
@@ -87,6 +87,7 @@ config:  # Backend configuration
   tz: ""                #Default is "Europe/Amsterdam" 
   allowSignups: ""      #Default is False
   allowPasswordLogin: "" #Default is true
+  maxUploadSizeMb: ""  #Default is 1024
   uvicornWorkers: ""   #Default is 1
   apiDocs: ""          #Default is False
 
