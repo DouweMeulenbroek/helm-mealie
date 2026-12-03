@@ -14,6 +14,7 @@ data:
   TZ: {{ .Values.config.tz | default "Europe/Amsterdam" | quote }}
   ALLOW_SIGNUPS: {{ .Values.config.allowSignups | default "false" | quote }}
   ALLOW_PASSWORD_LOGIN: {{ .Values.config.allowPasswordLogin | default "true" | quote }}
+  MAX_UPLOAD_SIZE_MB: {{ .Values.config.maxUploadSizeMb | default 1024 | quote }}
   LOG_LEVEL: {{ .Values.config.logLevel | default "info" | quote }}
   TRUSTED_PROXIES: "*"
   FORWARDED_ALLOW_IPS: "*"
