@@ -52,22 +52,25 @@ helm upgrade mealie mealie/mealie {{ Your Namespace }}
 ```
 
 ## Database upgrade
-USE AT YOUR OWN RISK. I tested it on my setup but its not failproof. Use at own risk.
+Bundled PostgreSQL is still available for normal installs. Do not change the
+PostgreSQL major version through a routine Helm upgrade against an existing
+data volume.
 
-This helm chart now supports upgrading the database mayor versions. For this we unfortunately need to do several releases.
+The legacy in-place migration and automatic cleanup are disabled. The chart
+rejects `postgresql.upgrade.database`, `postgresql.upgrade.cleanupReady` and
+`postgresql.cleanupReady` when enabled. The old migration could erase the
+source data directory before verifying a restore.
 
-As always make sure you backup your mealie and postgresql/database PV.
-This upgrade has been tested with chart version 1.0.6 to 1.1.0with postgresql moving from chart 15.5.38 to 16.7.5.
+Rehearse major upgrades separately: verify backups, restore to a separate
+PostgreSQL instance with a fresh PVC, and validate the restored data and Mealie
+before switching production. Stop application writes before the final
+production copy and keep the original database and verified backup through
+cutover. The original database will not contain writes made after cutover.
 
-1. Set the following values postgresql.upgrade.tempStorage to `true` and run a helm upgrade.
-```bash
-helm repo update
-helm upgrade mealie helm-mealie/mealie -n {{ your namesapce }}
-```
-Then wait till its done and then change the following value to true: postgresql.`upgrade.database.true`.
-```bash
-helm upgrade mealie helm-mealie/mealie -n {{ your namesapce }}
-```
+If you already use `postgresql.upgrade.tempStorage` to retain the legacy backup
+PVC, leave it unchanged until you have independently verified and retained
+the dump. Removing the PVC from rendered manifests can make it eligible for
+GitOps pruning.
 
 
 # Configuration

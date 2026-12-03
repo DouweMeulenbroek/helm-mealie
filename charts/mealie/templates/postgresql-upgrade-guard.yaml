@@ -1,0 +1,4 @@
+{{- $upgrade := .Values.postgresql.upgrade | default dict -}}
+{{- if or $upgrade.database $upgrade.cleanupReady .Values.postgresql.cleanupReady -}}
+{{- fail "Legacy PostgreSQL migration and cleanup are disabled: set postgresql.upgrade.database, postgresql.upgrade.cleanupReady, and postgresql.cleanupReady to false or omit them. Restore into a separate PostgreSQL instance and PVC before cutover." -}}
+{{- end -}}
