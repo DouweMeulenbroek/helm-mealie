@@ -24,7 +24,7 @@ spec:
             - -c
             - |
               until pg_isready \
-                -h {{ printf "%s-postgresql" .Release.Name }} \
+                -h {{ .Values.postgresql.host | default (printf "%s-postgresql" .Release.Name) | quote }} \
                 -p {{ .Values.postgresql.auth.port }};
               do
                 echo "Waiting for PostgreSQL..."

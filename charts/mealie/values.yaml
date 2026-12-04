@@ -102,6 +102,7 @@ config:  # Backend configuration
 postgresql:
   enabled: false        #Enable if you want to use Postgresql as your database instead of SQLlite
   dbEngine: "postgres"
+  host: "" #If you want to use an external Postgresql database, set the host here. If you want to use the Bitnami Postgresql chart, leave this empty.
   auth:
     username: "mealie"
     database: "mealiedb"
