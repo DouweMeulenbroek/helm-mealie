@@ -1,0 +1,62 @@
+name: Check Helm chart version
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  chart-version:
+    name: Chart version
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Require a version bump for chart changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          chart_dir = "charts/mealie"
+          chart_file = f"{chart_dir}/Chart.yaml"
+          base_sha = os.environ["BASE_SHA"]
+
+          changed_files = subprocess.check_output(
+              ["git", "diff", "--name-only", base_sha, "HEAD", "--", chart_dir],
+              text=True,
+          )
+          if not changed_files.strip():
+              raise SystemExit(0)
+
+          def chart_version(contents):
+              match = re.search(
+                  r"(?m)^version:[ \t]*([0-9]+)\.([0-9]+)\.([0-9]+)[ \t]*$",
+                  contents,
+              )
+              if not match:
+                  raise SystemExit(f"{chart_file} must use a version like 1.2.2.")
+              return tuple(map(int, match.groups()))
+
+          base_contents = subprocess.check_output(
+              ["git", "show", f"{base_sha}:{chart_file}"], text=True
+          )
+          base_version = chart_version(base_contents)
+          proposed_version = chart_version(Path(chart_file).read_text())
+
+          if proposed_version <= base_version:
+              current = ".".join(map(str, base_version))
+              raise SystemExit(f"Bump {chart_file} to a version newer than {current}.")
+
+          print("Chart version increased.")
+          PY

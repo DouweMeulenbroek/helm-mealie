@@ -1,144 +1,65 @@
 name: Publish Helm Chart
-permissions:
-  contents: write
+
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'charts/**'
       - '.github/workflows/publish-helm.yaml'
   workflow_dispatch:
 
-env:
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-helm-pages
+  cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+
     steps:
-      # 1️⃣ Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      # 2️⃣ Set up Helm
       - name: Set up Helm
         uses: azure/setup-helm@v3
 
-      # 3️⃣ Install yq (for editing Chart.yaml)
-      - name: Install yq
+      - name: Build, lint, and package chart
         run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-pip
-          pip3 install yq
+          helm dependency update charts/mealie
+          helm lint charts/mealie
+          helm package charts/mealie --destination "$RUNNER_TEMP/helm-packages"
 
-      # 4️⃣ Update Helm dependencies (including PostgreSQL)
-      - name: Update Helm dependencies
-        run: helm dependency update charts/mealie
-
-      # 5️⃣ Lint the chart
-      - name: Lint Helm chart
-        run: helm lint charts/mealie
-
-      # 6️⃣ Determine version bump based on commit messages
-      - name: Determine version bump
-        id: bump
+      - name: Publish new chart version
         run: |
-          CHART_FILE=charts/mealie/Chart.yaml
-          CURRENT_VERSION=$(grep '^version:' $CHART_FILE | awk '{print $2}')
-          echo "Current version: $CURRENT_VERSION"
+          set -euo pipefail
 
-          # Default to patch
-          BUMP_TYPE="patch"
+          package=$(find "$RUNNER_TEMP/helm-packages" -maxdepth 1 \
+            -type f -name 'mealie-*.tgz' -print)
+          test -f "$package"
+          filename=$(basename "$package")
+          pages_dir="$RUNNER_TEMP/helm-pages"
 
-          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-          echo "Last tag: $LAST_TAG"
+          git fetch origin refs/heads/gh-pages
+          git worktree add --detach "$pages_dir" FETCH_HEAD
 
-          if [ -n "$LAST_TAG" ]; then
-            COMMITS=$(git log $LAST_TAG..HEAD --pretty=%s)
-          else
-            COMMITS=$(git log --pretty=%s)
+          if [[ -e "$pages_dir/charts/$filename" ]]; then
+            echo "$filename is already published. Skipping."
+            exit 0
           fi
 
-          for msg in $COMMITS; do
-            # Ignore ci: and chore: commits
-            if [[ $msg == ci:* ]] || [[ $msg == chore:* ]]; then
-              continue
-            fi
-            if [[ $msg == feat:* ]]; then
-              BUMP_TYPE="minor"
-            elif [[ $msg == BREAKING* ]]; then
-              BUMP_TYPE="major"
-            fi
-          done
+          mkdir -p "$pages_dir/charts"
+          cp "$package" "$pages_dir/charts/"
+          helm repo index "$pages_dir/charts" \
+            --url https://douwemeulenbroek.github.io/helm-mealie/charts
+          mv "$pages_dir/charts/index.yaml" "$pages_dir/index.yaml"
 
-          echo "Determined bump type: $BUMP_TYPE"
-          echo "bump=$BUMP_TYPE" >> $GITHUB_OUTPUT
-
-      # 7️⃣ Bump Chart.yaml version
-      - name: Bump Chart version
-        run: |
-          CHART_FILE=charts/mealie/Chart.yaml
-          CURRENT_VERSION=$(grep '^version:' $CHART_FILE | awk '{print $2}')
-          BUMP_TYPE=${{ steps.bump.outputs.bump }}
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
-
-          case $BUMP_TYPE in
-            major)
-              MAJOR=$((MAJOR + 1))
-              MINOR=0
-              PATCH=0
-              ;;
-            minor)
-              MINOR=$((MINOR + 1))
-              PATCH=0
-              ;;
-            patch)
-              PATCH=$((PATCH + 1))
-              ;;
-          esac
-
-          NEW_VERSION="$MAJOR.$MINOR.$PATCH"
-          echo "New chart version: $NEW_VERSION"
-
-          sed -i "s/^version:.*/version: $NEW_VERSION/" $CHART_FILE
-
-      # 8️⃣ Package the chart
-      - name: Package Helm chart
-        run: |
-          mkdir -p packaged
-          helm package charts/mealie -d packaged
-
-      # 9️⃣ Checkout or create gh-pages branch
-      - name: Checkout gh-pages branch
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin gh-pages || true
-          git checkout gh-pages 2>/dev/null || git checkout --orphan gh-pages
-          mkdir -p charts
-          cp -r packaged/* charts/
-
-      # 🔟 Update Helm repo index
-      - name: Update Helm repo index
-        run: |
-          # Generate index for the charts/ folder
-          helm repo index charts --url https://douwemeulenbroek.github.io/helm-mealie/charts
-          # Move the generated index.yaml to the root of gh-pages
-          mv charts/index.yaml .
-
-      # 1️⃣1️⃣ Commit and push changes
-      - name: Commit and push
-        run: |
-          git add charts/*.tgz index.yaml charts/mealie/Chart.yaml
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
-            VERSION=$(grep '^version:' charts/mealie/Chart.yaml | awk '{print $2}')
-            git commit -m "Publish chart version $VERSION"
-            git push -f https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }} gh-pages
-          fi
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          git -C "$pages_dir" add "charts/$filename" index.yaml
+          git -C "$pages_dir" \
+            -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Publish ${filename%.tgz}"
+          git -C "$pages_dir" push origin HEAD:refs/heads/gh-pages
