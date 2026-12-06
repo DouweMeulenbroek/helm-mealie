@@ -15,7 +15,7 @@ spec:
       labels:
         app: {{ .Values.appName }}
     spec:
-      {{- if .Values.postgresql.enabled }}
+      {{- if or .Values.postgresql.enabled .Values.postgresql.host }}
       initContainers:
         - name: wait-for-postgres
           image: postgres:17.10
@@ -48,7 +48,7 @@ spec:
                 name: mealie-configmap
 
           env:
-            {{- if .Values.postgresql.enabled }}
+            {{- if or .Values.postgresql.enabled .Values.postgresql.host }}
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
