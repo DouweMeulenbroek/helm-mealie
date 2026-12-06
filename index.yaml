@@ -3,7 +3,29 @@ entries:
   mealie:
   - apiVersion: v2
     appVersion: v3.32.0
-    created: "2026-12-04T07:55:55.19041181Z"
+    created: "2026-12-06T09:23:05.172318052Z"
+    dependencies:
+    - condition: postgresql.enabled
+      name: postgresql
+      repository: https://charts.bitnami.com/bitnami
+      version: 18.6.7
+    description: Mealie is a self hosted recipe manager and meal planner with a RestAPI
+      backend and a reactive frontend application built in Vue for a pleasant user
+      experience for the whole family.
+    digest: 07d7d92a486c8bac04fccdc8eb8344b77ef218730b9e49ddba2f7e254beaa407
+    keywords:
+    - mealie
+    maintainers:
+    - name: Douwe Meulenbroek
+    name: mealie
+    sources:
+    - https://github.com/mealie-recipes/mealie
+    urls:
+    - https://douwemeulenbroek.github.io/helm-mealie/charts/mealie-1.2.3.tgz
+    version: 1.2.3
+  - apiVersion: v2
+    appVersion: v3.32.0
+    created: "2026-12-06T09:23:05.167727932Z"
     dependencies:
     - condition: postgresql.enabled
       name: postgresql
@@ -24,4 +46,4 @@ entries:
     urls:
     - https://douwemeulenbroek.github.io/helm-mealie/charts/mealie-1.2.1.tgz
     version: 1.2.1
-generated: "2026-12-04T07:55:55.184047035Z"
+generated: "2026-12-06T09:23:05.162813774Z"
