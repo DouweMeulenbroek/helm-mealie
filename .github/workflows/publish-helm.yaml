@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: publish-helm-pages
@@ -19,6 +21,9 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
 
     steps:
       - name: Checkout repository
@@ -63,3 +68,12 @@ jobs:
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
             commit -m "Publish ${filename%.tgz}"
           git -C "$pages_dir" push origin HEAD:refs/heads/gh-pages
+
+      - name: Upload Helm repository to Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/helm-pages
+
+      - name: Deploy Helm repository to Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
