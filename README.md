@@ -9,9 +9,11 @@ Requirements:
 - A domain which is used to serve mealie
 - Roughly 10GB of storage to allocate
 - Edit the values.yaml to suite your configuration.
+Tested on Kubernetes 1.32. Compatibility with earlier Kubernetes versions has not been verified.
 
 ## NOTE Longhorn
 If you do use longhorn you must install nfs-common  and isci tools
+
 ```bash
 sudo apt update
 sudo apt install -y nfs-common
