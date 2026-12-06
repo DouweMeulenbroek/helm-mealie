@@ -1,3 +1,6 @@
+{{- if and .Values.postgresql.enabled .Values.postgresql.host }}
+{{- fail "Conflicting PostgreSQL settings. For external PostgreSQL, set postgresql.enabled=false and supply postgresql.host. For bundled PostgreSQL, set postgresql.enabled=true and leave postgresql.host empty." }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -23,7 +26,7 @@ data:
   SECURITY_MAX_LOGIN_ATTEMPTS: {{ .Values.config.security.maxLoginAttempts | default "5" | quote }}
   SECURITY_USER_LOCKOUT_TIME: {{ .Values.config.security.userLockoutTime | default "24" | quote }}
 
-  {{- if .Values.postgresql.enabled }}
+  {{- if or .Values.postgresql.enabled .Values.postgresql.host }}
   DB_ENGINE: {{ .Values.postgresql.dbEngine | quote }}
   POSTGRES_USER: {{ .Values.postgresql.auth.username | quote }}
   POSTGRES_PORT: {{ .Values.postgresql.auth.port | quote }}
